@@ -120,18 +120,22 @@ bool load_bmp(Picture& img, const std::string& filename) {
     img.W = width;
     img.H = height;
 
-    for (int r = 0; r < height; r++) {
+    int r = 0;
+    while (r < height) {
         int dst_y = top_down ? r : (height - 1 - r);
-        for (int x = 0; x < width; x++) {
+        int x = 0;
+        while (x < width) {
             unsigned char bgr[3];
             file.read(reinterpret_cast<char*>(bgr), 3);
             img.pic[dst_y][x][0] = bgr[2];
             img.pic[dst_y][x][1] = bgr[1];
             img.pic[dst_y][x][2] = bgr[0];
+            x++;
         }
         if (padding > 0) {
             file.ignore(padding);
         }
+        r++;
     }
 
     return true;
@@ -172,19 +176,25 @@ bool save_bmp(const Picture& img, const std::string& filename) {
     write_u32_le(file, 0);
 
     unsigned char pad_zero = 0;
-    for (int r = 0; r < img.H; r++) {
+    int r = 0;
+    while (r < img.H) {
         int src_y = img.H - 1 - r;
-        for (int x = 0; x < img.W; x++) {
+        int x = 0;
+        while (x < img.W) {
             unsigned char b = img.pic[src_y][x][2];
             unsigned char g = img.pic[src_y][x][1];
             unsigned char r_ch = img.pic[src_y][x][0];
             file.put(static_cast<char>(b));
             file.put(static_cast<char>(g));
             file.put(static_cast<char>(r_ch));
+            x++;
         }
-        for (int p = 0; p < padding; p++) {
+        int p = 0;
+        while (p < padding) {
             file.put(static_cast<char>(pad_zero));
+            p++;
         }
+        r++;
     }
 
     return true;
@@ -192,18 +202,24 @@ bool save_bmp(const Picture& img, const std::string& filename) {
 
 void red(Picture& img) {
     if (!valid_pic(img)) return;
-    for (int y = 0; y < img.H; y++) {
-        for (int x = 0; x < img.W; x++) {
+    int y = 0;
+    while (y < img.H) {
+        int x = 0;
+        while (x < img.W) {
             img.pic[y][x][1] = 0;
             img.pic[y][x][2] = 0;
+            x++;
         }
+        y++;
     }
 }
 
 void grey(Picture& img) {
     if (!valid_pic(img)) return;
-    for (int y = 0; y < img.H; y++) {
-        for (int x = 0; x < img.W; x++) {
+    int y = 0;
+    while (y < img.H) {
+        int x = 0;
+        while (x < img.W) {
             int r = img.pic[y][x][0];
             int g = img.pic[y][x][1];
             int b = img.pic[y][x][2];
@@ -212,18 +228,24 @@ void grey(Picture& img) {
             img.pic[y][x][0] = gv;
             img.pic[y][x][1] = gv;
             img.pic[y][x][2] = gv;
+            x++;
         }
+        y++;
     }
 }
 
 void tint(Picture& img, int dr, int dg, int db) {
     if (!valid_pic(img)) return;
-    for (int y = 0; y < img.H; y++) {
-        for (int x = 0; x < img.W; x++) {
+    int y = 0;
+    while (y < img.H) {
+        int x = 0;
+        while (x < img.W) {
             img.pic[y][x][0] = clamp_byte(static_cast<int>(img.pic[y][x][0]) + dr);
             img.pic[y][x][1] = clamp_byte(static_cast<int>(img.pic[y][x][1]) + dg);
             img.pic[y][x][2] = clamp_byte(static_cast<int>(img.pic[y][x][2]) + db);
+            x++;
         }
+        y++;
     }
 }
 
@@ -245,16 +267,20 @@ void stretch(Picture& img, int new_w, int new_h) {
     temp.W = tw;
     temp.H = th;
 
-    for (int y = 0; y < th; y++) {
+    int y = 0;
+    while (y < th) {
         int sy = (y * img.H) / th;
         if (sy >= img.H) sy = img.H - 1;
-        for (int x = 0; x < tw; x++) {
+        int x = 0;
+        while (x < tw) {
             int sx = (x * img.W) / tw;
             if (sx >= img.W) sx = img.W - 1;
             temp.pic[y][x][0] = img.pic[sy][sx][0];
             temp.pic[y][x][1] = img.pic[sy][sx][1];
             temp.pic[y][x][2] = img.pic[sy][sx][2];
+            x++;
         }
+        y++;
     }
 
     img = temp;
@@ -287,12 +313,16 @@ void crop(Picture& img, int x1, int y1, int x2, int y2) {
     temp.W = cw;
     temp.H = ch;
 
-    for (int y = 0; y < ch; y++) {
-        for (int x = 0; x < cw; x++) {
+    int y = 0;
+    while (y < ch) {
+        int x = 0;
+        while (x < cw) {
             temp.pic[y][x][0] = img.pic[y1 + y][x1 + x][0];
             temp.pic[y][x][1] = img.pic[y1 + y][x1 + x][1];
             temp.pic[y][x][2] = img.pic[y1 + y][x1 + x][2];
+            x++;
         }
+        y++;
     }
 
     img = temp;
@@ -310,8 +340,10 @@ void border(Picture& img, int thickness, unsigned char r, unsigned char g, unsig
     temp.W = nw;
     temp.H = nh;
 
-    for (int y = 0; y < nh; y++) {
-        for (int x = 0; x < nw; x++) {
+    int y = 0;
+    while (y < nh) {
+        int x = 0;
+        while (x < nw) {
             bool in_inner = (x >= actual_t && x < actual_t + img.W &&
                              y >= actual_t && y < actual_t + img.H &&
                              (x - actual_t) < img.W && (y - actual_t) < img.H);
@@ -324,7 +356,9 @@ void border(Picture& img, int thickness, unsigned char r, unsigned char g, unsig
                 temp.pic[y][x][1] = g;
                 temp.pic[y][x][2] = b;
             }
+            x++;
         }
+        y++;
     }
 
     img = temp;
@@ -332,38 +366,56 @@ void border(Picture& img, int thickness, unsigned char r, unsigned char g, unsig
 
 void frame(Picture& img, int thickness, unsigned char r, unsigned char g, unsigned char b) {
     if (!valid_pic(img) || thickness <= 0) return;
-    for (int t = 0; t < thickness; t++) {
+    int t = 0;
+    while (t < thickness) {
         if (t >= img.W || t >= img.H) break;
-        for (int x = 0; x < img.W; x++) {
+        int x = 0;
+        while (x < img.W) {
             set_px(img, x, t, r, g, b);
             set_px(img, x, img.H - 1 - t, r, g, b);
+            x++;
         }
-        for (int y = 0; y < img.H; y++) {
+        int y = 0;
+        while (y < img.H) {
             set_px(img, t, y, r, g, b);
             set_px(img, img.W - 1 - t, y, r, g, b);
+            y++;
         }
+        t++;
     }
 }
 
 void mirror(Picture& img, bool horizontal) {
     if (!valid_pic(img)) return;
     if (horizontal) {
-        for (int y = 0; y < img.H; y++) {
-            for (int x = 0; x < img.W / 2; x++) {
+        int y = 0;
+        while (y < img.H) {
+            int x = 0;
+            while (x < img.W / 2) {
                 int rx = img.W - 1 - x;
-                for (int c = 0; c < 3; c++) {
+                int c = 0;
+                while (c < 3) {
                     std::swap(img.pic[y][x][c], img.pic[y][rx][c]);
+                    c++;
                 }
+                x++;
             }
+            y++;
         }
     } else {
-        for (int y = 0; y < img.H / 2; y++) {
+        int y = 0;
+        while (y < img.H / 2) {
             int by = img.H - 1 - y;
-            for (int x = 0; x < img.W; x++) {
-                for (int c = 0; c < 3; c++) {
+            int x = 0;
+            while (x < img.W) {
+                int c = 0;
+                while (c < 3) {
                     std::swap(img.pic[y][x][c], img.pic[by][x][c]);
+                    c++;
                 }
+                x++;
             }
+            y++;
         }
     }
 }
@@ -380,10 +432,14 @@ void line(Picture& img, int x0, int y0, int x1, int y1, unsigned char r, unsigne
     int err = dx - dy;
 
     while (true) {
-        for (int oy = -half; oy <= half; oy++) {
-            for (int ox = -half; ox <= half; ox++) {
+        int oy = -half;
+        while (oy <= half) {
+            int ox = -half;
+            while (ox <= half) {
                 set_px(img, x0 + ox, y0 + oy, r, g, b);
+                ox++;
             }
+            oy++;
         }
         if (x0 == x1 && y0 == y1) break;
         int e2 = 2 * err;
@@ -406,10 +462,14 @@ void rectangle(Picture& img, int x, int y, int w, int h, unsigned char r, unsign
     int y_end = (h > 0) ? y + h : y;
 
     if (filled) {
-        for (int py = y_start; py <= y_end; py++) {
-            for (int px = x_start; px <= x_end; px++) {
+        int py = y_start;
+        while (py <= y_end) {
+            int px = x_start;
+            while (px <= x_end) {
                 set_px(img, px, py, r, g, b);
+                px++;
             }
+            py++;
         }
     } else {
         line(img, x_start, y_start, x_end, y_start, r, g, b, 1);
@@ -422,21 +482,27 @@ void rectangle(Picture& img, int x, int y, int w, int h, unsigned char r, unsign
 void circle(Picture& img, int cx, int cy, int radius, unsigned char r, unsigned char g, unsigned char b, bool filled) {
     if (!valid_pic(img) || radius <= 0) return;
     if (filled) {
-        for (int dy = -radius; dy <= radius; dy++) {
-            for (int dx = -radius; dx <= radius; dx++) {
+        int dy = -radius;
+        while (dy <= radius) {
+            int dx = -radius;
+            while (dx <= radius) {
                 if (dx * dx + dy * dy <= radius * radius) {
                     set_px(img, cx + dx, cy + dy, r, g, b);
                 }
+                dx++;
             }
+            dy++;
         }
     } else {
         int steps = std::max(24, radius * 6);
         const double pi = 3.14159265358979323846;
-        for (int i = 0; i <= steps; i++) {
+        int i = 0;
+        while (i <= steps) {
             double ang = (2.0 * pi * i) / steps;
             int px = cx + static_cast<int>(std::round(radius * std::cos(ang)));
             int py = cy + static_cast<int>(std::round(radius * std::sin(ang)));
             set_px(img, px, py, r, g, b);
+            i++;
         }
     }
 }
@@ -457,8 +523,10 @@ void triangle(Picture& img, int x1, int y1, int x2, int y2, int x3, int y3, unsi
             return (px - ax) * (by - ay) - (py - ay) * (bx - ax);
         };
 
-        for (int py = min_y; py <= max_y; py++) {
-            for (int px = min_x; px <= max_x; px++) {
+        int py = min_y;
+        while (py <= max_y) {
+            int px = min_x;
+            while (px <= max_x) {
                 long long w0 = edge(x2, y2, x3, y3, px, py);
                 long long w1 = edge(x3, y3, x1, y1, px, py);
                 long long w2 = edge(x1, y1, x2, y2, px, py);
@@ -467,7 +535,9 @@ void triangle(Picture& img, int x1, int y1, int x2, int y2, int x3, int y3, unsi
                 if (!(has_neg && has_pos)) {
                     set_px(img, px, py, r, g, b);
                 }
+                px++;
             }
+            py++;
         }
     }
 }
@@ -479,19 +549,23 @@ void arc(Picture& img, int cx, int cy, int radius, int start_deg, int end_deg, u
     int steps = std::max(12, span * 2);
     const double pi = 3.14159265358979323846;
 
-    for (int i = 0; i <= steps; i++) {
+    int i = 0;
+    while (i <= steps) {
         double deg = start_deg + (static_cast<double>(span) * i) / steps;
         double rad = deg * pi / 180.0;
         int px = cx + static_cast<int>(std::round(radius * std::cos(rad)));
         int py = cy + static_cast<int>(std::round(radius * std::sin(rad)));
         set_px(img, px, py, r, g, b);
+        i++;
     }
 }
 
 void shape(Picture& img, const int xs[], const int ys[], int count, unsigned char r, unsigned char g, unsigned char b, bool closed) {
     if (!valid_pic(img) || count < 2 || xs == nullptr || ys == nullptr) return;
-    for (int i = 0; i < count - 1; i++) {
+    int i = 0;
+    while (i < count - 1) {
         line(img, xs[i], ys[i], xs[i + 1], ys[i + 1], r, g, b, 1);
+        i++;
     }
     if (closed && count >= 3) {
         line(img, xs[count - 1], ys[count - 1], xs[0], ys[0], r, g, b, 1);
@@ -538,23 +612,29 @@ void text(Picture& img, int x, int y, const std::string& str, unsigned char r, u
             default: break;
         }
 
-        for (int ry = 0; ry < 7; ry++) {
-            for (int rx = 0; rx < 5; rx++) {
+        int ry = 0;
+        while (ry < 7) {
+            int rx = 0;
+            while (rx < 5) {
                 if (rows[ry][rx] == '#') {
                     rectangle(img, gx + rx * pixel_scale, gy + ry * pixel_scale,
                               pixel_scale - 1, pixel_scale - 1, r, g, b, true);
                 }
+                rx++;
             }
+            ry++;
         }
     };
 
     int cursor_x = x;
-    for (size_t i = 0; i < str.size(); i++) {
+    size_t i = 0;
+    while (i < str.size()) {
         char c = str[i];
         if (c >= 'a' && c <= 'z') {
             c = static_cast<char>(c - 'a' + 'A');
         }
         draw_glyph(cursor_x, y, c);
         cursor_x += 6 * pixel_scale;
+        i++;
     }
 }

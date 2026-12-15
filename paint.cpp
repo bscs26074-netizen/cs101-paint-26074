@@ -14,12 +14,16 @@ void save_undo() {
 }
 
 void clear_canvas(Picture& target, unsigned char r, unsigned char g, unsigned char b) {
-    for (int y = 0; y < target.H; y++) {
-        for (int x = 0; x < target.W; x++) {
+    int y = 0;
+    while (y < target.H) {
+        int x = 0;
+        while (x < target.W) {
             target.pic[y][x][0] = r;
             target.pic[y][x][1] = g;
             target.pic[y][x][2] = b;
+            x++;
         }
+        y++;
     }
 }
 
@@ -53,108 +57,106 @@ int main() {
     int prev_mx = 0;
     int prev_my = 0;
 
-    while (true) {
-        int key = getKey();
-        if (key == 'q' || key == 'Q') {
+    while (display(img, 60)) {
+        if (is_key_pressed('Q')) {
             break;
         }
 
-        if (key == '1') { pen_r = 0; pen_g = 0; pen_b = 0; }
-        else if (key == '2') { pen_r = 220; pen_g = 30; pen_b = 30; }
-        else if (key == '3') { pen_r = 20; pen_g = 140; pen_b = 60; }
-        else if (key == '4') { pen_r = 30; pen_g = 90; pen_b = 220; }
-        else if (key == 'n' || key == 'N') {
+        if (is_key_pressed('1')) { pen_r = 0; pen_g = 0; pen_b = 0; }
+        else if (is_key_pressed('2')) { pen_r = 220; pen_g = 30; pen_b = 30; }
+        else if (is_key_pressed('3')) { pen_r = 20; pen_g = 140; pen_b = 60; }
+        else if (is_key_pressed('4')) { pen_r = 30; pen_g = 90; pen_b = 220; }
+        else if (is_key_pressed('N')) {
             save_undo();
             clear_canvas(img, 255, 255, 255);
-        } else if (key == 'u' || key == 'U') {
+        } else if (is_key_pressed('U')) {
             img = undo_img;
-        } else if (key == 'l' || key == 'L') {
+        } else if (is_key_pressed('L')) {
             save_undo();
             int t = read_number("Line thickness", 3, 1, 20);
             line(img, img.W / 4, img.H / 4, (img.W * 3) / 4, (img.H * 3) / 4, pen_r, pen_g, pen_b, t);
-        } else if (key == 'b' || key == 'B') {
+        } else if (is_key_pressed('B')) {
             save_undo();
             rectangle(img, img.W / 4, img.H / 4, img.W / 2, img.H / 2, pen_r, pen_g, pen_b, false);
-        } else if (key == 'f' || key == 'F') {
+        } else if (is_key_pressed('F')) {
             save_undo();
             rectangle(img, img.W / 4, img.H / 4, img.W / 2, img.H / 2, pen_r, pen_g, pen_b, true);
-        } else if (key == 'c' || key == 'C') {
+        } else if (is_key_pressed('C')) {
             save_undo();
             int rad = read_number("Circle radius", 80, 5, 400);
             circle(img, img.W / 2, img.H / 2, rad, pen_r, pen_g, pen_b, false);
-        } else if (key == 't' || key == 'T') {
+        } else if (is_key_pressed('T')) {
             save_undo();
             triangle(img, img.W / 2, img.H / 5, img.W / 4, (img.H * 4) / 5, (img.W * 3) / 4, (img.H * 4) / 5, pen_r, pen_g, pen_b, false);
-        } else if (key == 'a' || key == 'A') {
+        } else if (is_key_pressed('A')) {
             save_undo();
             arc(img, img.W / 2, img.H / 2, 110, 0, 180, pen_r, pen_g, pen_b);
-        } else if (key == 'p' || key == 'P') {
+        } else if (is_key_pressed('P')) {
             save_undo();
             int poly_x[4] = {img.W / 2, (img.W * 3) / 4, img.W / 2, img.W / 4};
             int poly_y[4] = {img.H / 5, img.H / 2, (img.H * 4) / 5, img.H / 2};
             shape(img, poly_x, poly_y, 4, pen_r, pen_g, pen_b, true);
-        } else if (key == 'x' || key == 'X') {
+        } else if (is_key_pressed('X')) {
             save_undo();
             text(img, 40, 40, "CS26B 26074", pen_r, pen_g, pen_b, 3);
-        } else if (key == 'r' || key == 'R') {
+        } else if (is_key_pressed('R')) {
             save_undo();
             red(img);
-        } else if (key == 'g' || key == 'G') {
+        } else if (is_key_pressed('G')) {
             save_undo();
             grey(img);
-        } else if (key == 'i' || key == 'I') {
+        } else if (is_key_pressed('I')) {
             save_undo();
             tint(img, 25, 15, -10);
-        } else if (key == 'm' || key == 'M') {
+        } else if (is_key_pressed('M')) {
             save_undo();
             mirror(img, true);
-        } else if (key == 'v' || key == 'V') {
+        } else if (is_key_pressed('V')) {
             save_undo();
             mirror(img, false);
-        } else if (key == 'k' || key == 'K') {
+        } else if (is_key_pressed('K')) {
             save_undo();
             border(img, 20, 40, 40, 40);
-        } else if (key == 'e' || key == 'E') {
+        } else if (is_key_pressed('E')) {
             save_undo();
             frame(img, 12, pen_r, pen_g, pen_b);
-        } else if (key == 'z' || key == 'Z') {
+        } else if (is_key_pressed('Z')) {
             save_undo();
             crop(img, img.W / 6, img.H / 6, (img.W * 5) / 6, (img.H * 5) / 6);
-        } else if (key == '[') {
+        } else if (is_key_pressed('[')) {
             save_undo();
             scale(img, 0.8);
-        } else if (key == ']') {
+        } else if (is_key_pressed(']')) {
             save_undo();
             scale(img, 1.25);
-        } else if (key == 'h' || key == 'H') {
+        } else if (is_key_pressed('H')) {
             save_undo();
             stretch(img, 640, 480);
-        } else if (key == 'o' || key == 'O') {
+        } else if (is_key_pressed('O')) {
             save_undo();
             load_bmp(img, "sample.bmp");
-        } else if (key == 's' || key == 'S') {
+        } else if (is_key_pressed('S')) {
             save_bmp(img, "output.bmp");
         }
 
-        int mx = getMouseX();
-        int my = getMouseY();
-        if (isLeftMouseDown()) {
+        Position mpos = get_mouse_pos();
+        if (is_mouse_left_down()) {
             if (has_prev_mouse) {
-                line(img, prev_mx, prev_my, mx, my, pen_r, pen_g, pen_b, 3);
+                line(img, prev_mx, prev_my, mpos.x, mpos.y, pen_r, pen_g, pen_b, 3);
             }
-            prev_mx = mx;
-            prev_my = my;
+            prev_mx = mpos.x;
+            prev_my = mpos.y;
             has_prev_mouse = true;
         } else {
             has_prev_mouse = false;
         }
 
-        if (isRightMouseDown()) {
-            circle(img, mx, my, 18, pen_r, pen_g, pen_b, true);
+        if (is_mouse_right_pressed()) {
+            save_undo();
+            circle(img, mpos.x, mpos.y, 18, pen_r, pen_g, pen_b, true);
         }
-
-        presentPicture(img);
     }
 
+    close_display();
     return 0;
 }
