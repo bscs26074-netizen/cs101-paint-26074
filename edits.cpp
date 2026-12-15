@@ -19,7 +19,12 @@ int clamp_dim(int v) {
     return v;
 }
 
+bool valid_pic(const Picture& img) {
+    return img.W > 0 && img.H > 0 && img.W <= 1000 && img.H <= 1000;
+}
+
 void set_px(Picture& img, int x, int y, unsigned char r, unsigned char g, unsigned char b) {
+    if (!valid_pic(img)) return;
     if (x >= 0 && x < img.W && y >= 0 && y < img.H) {
         img.pic[y][x][0] = r;
         img.pic[y][x][1] = g;
@@ -133,7 +138,7 @@ bool load_bmp(Picture& img, const std::string& filename) {
 }
 
 bool save_bmp(const Picture& img, const std::string& filename) {
-    if (img.W <= 0 || img.H <= 0 || img.W > 1000 || img.H > 1000) {
+    if (!valid_pic(img)) {
         return false;
     }
 
@@ -186,6 +191,7 @@ bool save_bmp(const Picture& img, const std::string& filename) {
 }
 
 void red(Picture& img) {
+    if (!valid_pic(img)) return;
     for (int y = 0; y < img.H; y++) {
         for (int x = 0; x < img.W; x++) {
             img.pic[y][x][1] = 0;
@@ -195,6 +201,7 @@ void red(Picture& img) {
 }
 
 void grey(Picture& img) {
+    if (!valid_pic(img)) return;
     for (int y = 0; y < img.H; y++) {
         for (int x = 0; x < img.W; x++) {
             int r = img.pic[y][x][0];
@@ -210,6 +217,7 @@ void grey(Picture& img) {
 }
 
 void tint(Picture& img, int dr, int dg, int db) {
+    if (!valid_pic(img)) return;
     for (int y = 0; y < img.H; y++) {
         for (int x = 0; x < img.W; x++) {
             img.pic[y][x][0] = clamp_byte(static_cast<int>(img.pic[y][x][0]) + dr);
@@ -221,6 +229,7 @@ void tint(Picture& img, int dr, int dg, int db) {
 
 int read_number(const std::string& prompt_label, int default_val, int min_val, int max_val) {
     (void)prompt_label;
+    if (min_val > max_val) std::swap(min_val, max_val);
     int val = default_val;
     if (val < min_val) val = min_val;
     if (val > max_val) val = max_val;
@@ -228,9 +237,9 @@ int read_number(const std::string& prompt_label, int default_val, int min_val, i
 }
 
 void stretch(Picture& img, int new_w, int new_h) {
+    if (!valid_pic(img)) return;
     int tw = clamp_dim(new_w);
     int th = clamp_dim(new_h);
-    if (img.W <= 0 || img.H <= 0) return;
 
     Picture temp;
     temp.W = tw;
@@ -252,6 +261,7 @@ void stretch(Picture& img, int new_w, int new_h) {
 }
 
 void scale(Picture& img, double factor) {
+    if (!valid_pic(img)) return;
     if (factor <= 0.05) factor = 0.05;
     int nw = static_cast<int>(std::round(img.W * factor));
     int nh = static_cast<int>(std::round(img.H * factor));
@@ -259,6 +269,7 @@ void scale(Picture& img, double factor) {
 }
 
 void crop(Picture& img, int x1, int y1, int x2, int y2) {
+    if (!valid_pic(img)) return;
     if (x1 > x2) std::swap(x1, x2);
     if (y1 > y2) std::swap(y1, y2);
 
@@ -288,11 +299,9 @@ void crop(Picture& img, int x1, int y1, int x2, int y2) {
 }
 
 void border(Picture& img, int thickness, unsigned char r, unsigned char g, unsigned char b) {
-    if (thickness <= 0) return;
-    int nw = img.W + thickness * 2;
-    int nh = img.H + thickness * 2;
-    if (nw > 1000) nw = 1000;
-    if (nh > 1000) nh = 1000;
+    if (!valid_pic(img) || thickness <= 0) return;
+    int nw = clamp_dim(img.W + thickness * 2);
+    int nh = clamp_dim(img.H + thickness * 2);
 
     int actual_t = std::min(thickness, std::min((nw - 1) / 2, (nh - 1) / 2));
     if (actual_t <= 0) return;
@@ -322,7 +331,7 @@ void border(Picture& img, int thickness, unsigned char r, unsigned char g, unsig
 }
 
 void frame(Picture& img, int thickness, unsigned char r, unsigned char g, unsigned char b) {
-    if (thickness <= 0) return;
+    if (!valid_pic(img) || thickness <= 0) return;
     for (int t = 0; t < thickness; t++) {
         if (t >= img.W || t >= img.H) break;
         for (int x = 0; x < img.W; x++) {
@@ -337,6 +346,7 @@ void frame(Picture& img, int thickness, unsigned char r, unsigned char g, unsign
 }
 
 void mirror(Picture& img, bool horizontal) {
+    if (!valid_pic(img)) return;
     if (horizontal) {
         for (int y = 0; y < img.H; y++) {
             for (int x = 0; x < img.W / 2; x++) {
@@ -355,5 +365,196 @@ void mirror(Picture& img, bool horizontal) {
                 }
             }
         }
+    }
+}
+
+void line(Picture& img, int x0, int y0, int x1, int y1, unsigned char r, unsigned char g, unsigned char b, int thickness) {
+    if (!valid_pic(img)) return;
+    if (thickness < 1) thickness = 1;
+    int half = thickness / 2;
+
+    int dx = std::abs(x1 - x0);
+    int dy = std::abs(y1 - y0);
+    int sx = (x0 < x1) ? 1 : -1;
+    int sy = (y0 < y1) ? 1 : -1;
+    int err = dx - dy;
+
+    while (true) {
+        for (int oy = -half; oy <= half; oy++) {
+            for (int ox = -half; ox <= half; ox++) {
+                set_px(img, x0 + ox, y0 + oy, r, g, b);
+            }
+        }
+        if (x0 == x1 && y0 == y1) break;
+        int e2 = 2 * err;
+        if (e2 > -dy) {
+            err -= dy;
+            x0 += sx;
+        }
+        if (e2 < dx) {
+            err += dx;
+            y0 += sy;
+        }
+    }
+}
+
+void rectangle(Picture& img, int x, int y, int w, int h, unsigned char r, unsigned char g, unsigned char b, bool filled) {
+    if (!valid_pic(img) || w == 0 || h == 0) return;
+    int x_start = (w > 0) ? x : x + w;
+    int x_end = (w > 0) ? x + w : x;
+    int y_start = (h > 0) ? y : y + h;
+    int y_end = (h > 0) ? y + h : y;
+
+    if (filled) {
+        for (int py = y_start; py <= y_end; py++) {
+            for (int px = x_start; px <= x_end; px++) {
+                set_px(img, px, py, r, g, b);
+            }
+        }
+    } else {
+        line(img, x_start, y_start, x_end, y_start, r, g, b, 1);
+        line(img, x_end, y_start, x_end, y_end, r, g, b, 1);
+        line(img, x_end, y_end, x_start, y_end, r, g, b, 1);
+        line(img, x_start, y_end, x_start, y_start, r, g, b, 1);
+    }
+}
+
+void circle(Picture& img, int cx, int cy, int radius, unsigned char r, unsigned char g, unsigned char b, bool filled) {
+    if (!valid_pic(img) || radius <= 0) return;
+    if (filled) {
+        for (int dy = -radius; dy <= radius; dy++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                if (dx * dx + dy * dy <= radius * radius) {
+                    set_px(img, cx + dx, cy + dy, r, g, b);
+                }
+            }
+        }
+    } else {
+        int steps = std::max(24, radius * 6);
+        const double pi = 3.14159265358979323846;
+        for (int i = 0; i <= steps; i++) {
+            double ang = (2.0 * pi * i) / steps;
+            int px = cx + static_cast<int>(std::round(radius * std::cos(ang)));
+            int py = cy + static_cast<int>(std::round(radius * std::sin(ang)));
+            set_px(img, px, py, r, g, b);
+        }
+    }
+}
+
+void triangle(Picture& img, int x1, int y1, int x2, int y2, int x3, int y3, unsigned char r, unsigned char g, unsigned char b, bool filled) {
+    if (!valid_pic(img)) return;
+    line(img, x1, y1, x2, y2, r, g, b, 1);
+    line(img, x2, y2, x3, y3, r, g, b, 1);
+    line(img, x3, y3, x1, y1, r, g, b, 1);
+
+    if (filled) {
+        int min_x = std::min({x1, x2, x3});
+        int max_x = std::max({x1, x2, x3});
+        int min_y = std::min({y1, y2, y3});
+        int max_y = std::max({y1, y2, y3});
+
+        auto edge = [](int ax, int ay, int bx, int by, int px, int py) {
+            return (px - ax) * (by - ay) - (py - ay) * (bx - ax);
+        };
+
+        for (int py = min_y; py <= max_y; py++) {
+            for (int px = min_x; px <= max_x; px++) {
+                long long w0 = edge(x2, y2, x3, y3, px, py);
+                long long w1 = edge(x3, y3, x1, y1, px, py);
+                long long w2 = edge(x1, y1, x2, y2, px, py);
+                bool has_neg = (w0 < 0) || (w1 < 0) || (w2 < 0);
+                bool has_pos = (w0 > 0) || (w1 > 0) || (w2 > 0);
+                if (!(has_neg && has_pos)) {
+                    set_px(img, px, py, r, g, b);
+                }
+            }
+        }
+    }
+}
+
+void arc(Picture& img, int cx, int cy, int radius, int start_deg, int end_deg, unsigned char r, unsigned char g, unsigned char b) {
+    if (!valid_pic(img) || radius <= 0) return;
+    if (end_deg < start_deg) std::swap(start_deg, end_deg);
+    int span = end_deg - start_deg;
+    int steps = std::max(12, span * 2);
+    const double pi = 3.14159265358979323846;
+
+    for (int i = 0; i <= steps; i++) {
+        double deg = start_deg + (static_cast<double>(span) * i) / steps;
+        double rad = deg * pi / 180.0;
+        int px = cx + static_cast<int>(std::round(radius * std::cos(rad)));
+        int py = cy + static_cast<int>(std::round(radius * std::sin(rad)));
+        set_px(img, px, py, r, g, b);
+    }
+}
+
+void shape(Picture& img, const int xs[], const int ys[], int count, unsigned char r, unsigned char g, unsigned char b, bool closed) {
+    if (!valid_pic(img) || count < 2 || xs == nullptr || ys == nullptr) return;
+    for (int i = 0; i < count - 1; i++) {
+        line(img, xs[i], ys[i], xs[i + 1], ys[i + 1], r, g, b, 1);
+    }
+    if (closed && count >= 3) {
+        line(img, xs[count - 1], ys[count - 1], xs[0], ys[0], r, g, b, 1);
+    }
+}
+
+void text(Picture& img, int x, int y, const std::string& str, unsigned char r, unsigned char g, unsigned char b, int pixel_scale) {
+    if (!valid_pic(img)) return;
+    if (pixel_scale < 1) pixel_scale = 1;
+    auto draw_glyph = [&](int gx, int gy, char ch) {
+        const char* rows[7] = {
+            ".....",
+            ".....",
+            ".....",
+            ".....",
+            ".....",
+            ".....",
+            "....."
+        };
+
+        switch (ch) {
+            case 'A': rows[0]=".###."; rows[1]="#...#"; rows[2]="#...#"; rows[3]="#####"; rows[4]="#...#"; rows[5]="#...#"; rows[6]="#...#"; break;
+            case 'B': rows[0]="####."; rows[1]="#...#"; rows[2]="#...#"; rows[3]="####."; rows[4]="#...#"; rows[5]="#...#"; rows[6]="####."; break;
+            case 'C': rows[0]=".####"; rows[1]="#...."; rows[2]="#...."; rows[3]="#...."; rows[4]="#...."; rows[5]="#...."; rows[6]=".####"; break;
+            case 'D': rows[0]="####."; rows[1]="#...#"; rows[2]="#...#"; rows[3]="####."; rows[4]="#...#"; rows[5]="#...#"; rows[6]="####."; break;
+            case 'E': rows[0]="#####"; rows[1]="#...."; rows[2]="#...."; rows[3]="####."; rows[4]="#...."; rows[5]="#...."; rows[6]="#####"; break;
+            case 'F': rows[0]="#####"; rows[1]="#...."; rows[2]="#...."; rows[3]="####."; rows[4]="#...."; rows[5]="#...."; rows[6]="#...."; break;
+            case 'G': rows[0]=".####"; rows[1]="#...."; rows[2]="#...."; rows[3]="#.###"; rows[4]="#...#"; rows[5]="#...#"; rows[6]=".####"; break;
+            case 'H': rows[0]="#...#"; rows[1]="#...#"; rows[2]="#...#"; rows[3]="#####"; rows[4]="#...#"; rows[5]="#...#"; rows[6]="#...#"; break;
+            case 'I': rows[0]="#####"; rows[1]="..#.."; rows[2]="..#.."; rows[3]="..#.."; rows[4]="..#.."; rows[5]="..#.."; rows[6]="#####"; break;
+            case 'L': rows[0]="#...."; rows[1]="#...."; rows[2]="#...."; rows[3]="#...."; rows[4]="#...."; rows[5]="#...."; rows[6]="#####"; break;
+            case 'M': rows[0]="#...#"; rows[1]="##.##"; rows[2]="#.#.#"; rows[3]="#...#"; rows[4]="#...#"; rows[5]="#...#"; rows[6]="#...#"; break;
+            case 'N': rows[0]="#...#"; rows[1]="##..#"; rows[2]="#.#.#"; rows[3]="#..##"; rows[4]="#...#"; rows[5]="#...#"; rows[6]="#...#"; break;
+            case 'O': rows[0]=".###."; rows[1]="#...#"; rows[2]="#...#"; rows[3]="#...#"; rows[4]="#...#"; rows[5]="#...#"; rows[6]=".###."; break;
+            case 'P': rows[0]="####."; rows[1]="#...#"; rows[2]="#...#"; rows[3]="####."; rows[4]="#...."; rows[5]="#...."; rows[6]="#...."; break;
+            case 'R': rows[0]="####."; rows[1]="#...#"; rows[2]="#...#"; rows[3]="####."; rows[4]="#.#.."; rows[5]="#..#."; rows[6]="#...#"; break;
+            case 'S': rows[0]=".####"; rows[1]="#...."; rows[2]="#...."; rows[3]=".###."; rows[4]="....#"; rows[5]="....#"; rows[6]="####."; break;
+            case 'T': rows[0]="#####"; rows[1]="..#.."; rows[2]="..#.."; rows[3]="..#.."; rows[4]="..#.."; rows[5]="..#.."; rows[6]="..#.."; break;
+            case 'U': rows[0]="#...#"; rows[1]="#...#"; rows[2]="#...#"; rows[3]="#...#"; rows[4]="#...#"; rows[5]="#...#"; rows[6]=".###."; break;
+            case '0': rows[0]=".###."; rows[1]="#...#"; rows[2]="#..##"; rows[3]="#.#.#"; rows[4]="#...#"; rows[5]="#...#"; rows[6]=".###."; break;
+            case '1': rows[0]="..#.."; rows[1]=".##.."; rows[2]="..#.."; rows[3]="..#.."; rows[4]="..#.."; rows[5]="..#.."; rows[6]="#####"; break;
+            case '2': rows[0]=".###."; rows[1]="#...#"; rows[2]="....#"; rows[3]="..##."; rows[4]=".#..."; rows[5]="#...."; rows[6]="#####"; break;
+            case ':': rows[0]="....."; rows[1]="..#.."; rows[2]="..#.."; rows[3]="....."; rows[4]="..#.."; rows[5]="..#.."; rows[6]="....."; break;
+            default: break;
+        }
+
+        for (int ry = 0; ry < 7; ry++) {
+            for (int rx = 0; rx < 5; rx++) {
+                if (rows[ry][rx] == '#') {
+                    rectangle(img, gx + rx * pixel_scale, gy + ry * pixel_scale,
+                              pixel_scale - 1, pixel_scale - 1, r, g, b, true);
+                }
+            }
+        }
+    };
+
+    int cursor_x = x;
+    for (size_t i = 0; i < str.size(); i++) {
+        char c = str[i];
+        if (c >= 'a' && c <= 'z') {
+            c = static_cast<char>(c - 'a' + 'A');
+        }
+        draw_glyph(cursor_x, y, c);
+        cursor_x += 6 * pixel_scale;
     }
 }
